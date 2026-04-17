@@ -82,6 +82,37 @@ function searchCityForceObject(event: { query: string }) {
 
 const selectForceObjectValue = ref<City | null>(null)
 
+// --- モーダル内検索＋選択 ---
+const modalStringVisible = ref(false)
+const modalStringQuery = ref('')
+const modalStringSelected = ref('')
+
+const modalStringFiltered = computed(() => {
+  const q = modalStringQuery.value.toLowerCase()
+  return q ? cityNames.filter((c) => c.toLowerCase().includes(q)) : [...cityNames]
+})
+
+function selectModalString(city: string) {
+  modalStringSelected.value = city
+  modalStringVisible.value = false
+  modalStringQuery.value = ''
+}
+
+const modalObjectVisible = ref(false)
+const modalObjectQuery = ref('')
+const modalObjectSelected = ref<City | null>(null)
+
+const modalObjectFiltered = computed(() => {
+  const q = modalObjectQuery.value.toLowerCase()
+  return q ? cityObjects.filter((c) => c.name.toLowerCase().includes(q)) : [...cityObjects]
+})
+
+function selectModalObject(city: City) {
+  modalObjectSelected.value = city
+  modalObjectVisible.value = false
+  modalObjectQuery.value = ''
+}
+
 function formatValue(val: unknown): string {
   if (!val) return '(なし)'
   if (typeof val === 'string') return val
@@ -270,6 +301,113 @@ function formatValue(val: unknown): string {
           選択値:
           <pre class="bg-gray-100 px-2 py-1 rounded mt-1 text-xs overflow-auto">{{ formatValue(selectForceObjectValue) }}</pre>
         </div>
+      </div>
+    </div>
+
+    <!-- モーダル内検索＋選択セクション -->
+    <h2 class="text-xl font-bold mb-4 text-gray-800">4. モーダル内検索＋選択</h2>
+    <p class="text-sm text-gray-500 mb-4">
+      トリガーボタンをクリックするとモーダルが開き、モーダル内で検索インプットと候補リストから選択できるパターン。<br>
+      PrimeVue の <code class="bg-gray-100 px-1 rounded">Dialog</code> + <code class="bg-gray-100 px-1 rounded">InputText</code> で実装。
+    </p>
+
+    <h3 class="text-lg font-semibold mb-3 text-gray-700">4-1. 文字列配列</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+      <div class="bg-white rounded-lg shadow p-6">
+        <h4 class="font-semibold mb-4">モーダル検索</h4>
+        <p class="text-sm text-gray-500 mb-4">
+          ボタンクリックでモーダルを開き、テキスト入力でフィルタ、候補をクリックで選択。
+        </p>
+        <Button
+          :label="modalStringSelected || '都市を選択...'"
+          icon="pi pi-search"
+          outlined
+          class="w-full justify-start"
+          :severity="modalStringSelected ? undefined : 'secondary'"
+          @click="modalStringVisible = true"
+        />
+        <p class="mt-3 text-sm text-gray-600">
+          選択値: <code class="bg-gray-100 px-1 rounded">{{ modalStringSelected || '(なし)' }}</code>
+        </p>
+
+        <Dialog
+          v-model:visible="modalStringVisible"
+          header="都市を検索・選択"
+          modal
+          :style="{ width: '28rem' }"
+        >
+          <InputText
+            v-model="modalStringQuery"
+            placeholder="都市名で検索..."
+            class="w-full mb-3"
+            autofocus
+          />
+          <ul class="max-h-60 overflow-y-auto">
+            <li
+              v-for="city in modalStringFiltered"
+              :key="city"
+              class="px-3 py-2 cursor-pointer rounded hover:bg-blue-50 transition-colors"
+              :class="{ 'bg-blue-100 font-semibold': city === modalStringSelected }"
+              @click="selectModalString(city)"
+            >
+              {{ city }}
+            </li>
+            <li v-if="modalStringFiltered.length === 0" class="px-3 py-2 text-gray-400 text-sm">
+              該当する候補がありません
+            </li>
+          </ul>
+        </Dialog>
+      </div>
+    </div>
+
+    <h3 class="text-lg font-semibold mb-3 text-gray-700">4-2. オブジェクト配列</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+      <div class="bg-white rounded-lg shadow p-6">
+        <h4 class="font-semibold mb-4">モーダル検索</h4>
+        <p class="text-sm text-gray-500 mb-4">
+          オブジェクト配列版。候補には都市名・コード・国を表示し、選択するとオブジェクト全体がバインドされる。
+        </p>
+        <Button
+          :label="modalObjectSelected?.name || '都市を選択...'"
+          icon="pi pi-search"
+          outlined
+          class="w-full justify-start"
+          :severity="modalObjectSelected ? undefined : 'secondary'"
+          @click="modalObjectVisible = true"
+        />
+        <div class="mt-3 text-sm text-gray-600">
+          選択値:
+          <pre class="bg-gray-100 px-2 py-1 rounded mt-1 text-xs overflow-auto">{{ formatValue(modalObjectSelected) }}</pre>
+        </div>
+
+        <Dialog
+          v-model:visible="modalObjectVisible"
+          header="都市を検索・選択"
+          modal
+          :style="{ width: '28rem' }"
+        >
+          <InputText
+            v-model="modalObjectQuery"
+            placeholder="都市名で検索..."
+            class="w-full mb-3"
+            autofocus
+          />
+          <ul class="max-h-60 overflow-y-auto">
+            <li
+              v-for="city in modalObjectFiltered"
+              :key="city.code"
+              class="px-3 py-2 cursor-pointer rounded hover:bg-blue-50 transition-colors flex items-center justify-between"
+              :class="{ 'bg-blue-100 font-semibold': modalObjectSelected?.code === city.code }"
+              @click="selectModalObject(city)"
+            >
+              <span>{{ city.name }}</span>
+              <span class="text-xs text-gray-400">{{ city.code }} / {{ city.country }}</span>
+            </li>
+            <li v-if="modalObjectFiltered.length === 0" class="px-3 py-2 text-gray-400 text-sm">
+              該当する候補がありません
+            </li>
+          </ul>
+        </Dialog>
       </div>
     </div>
 
